@@ -1,0 +1,173 @@
+{# ============================================================
+   templates/dashboard.html  —  Home / Dashboard page
+   Shows the 3 main route cards in the center of the page
+   ============================================================ #}
+{% extends "base.html" %}
+{% block title %}Dashboard — Wallets & Weaknesses{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Hero ── */
+  .hero {
+    text-align: center;
+    padding: 4rem 1.5rem 2rem;
+  }
+  .hero-eyebrow {
+    display: inline-block;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--olive-light);
+    background: var(--cream-dark);
+    border: 1px solid var(--parchment);
+    border-radius: 20px;
+    padding: 0.3rem 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.6rem, 6vw, 4.2rem);
+    font-weight: 800;
+    color: var(--olive);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .hero h1 em { color: var(--olive-light); font-style: italic; }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 480px;
+    margin: 1rem auto 0;
+    line-height: 1.7;
+  }
+
+  /* ── Route cards ── */
+  .route-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    max-width: 900px;
+    margin: 3rem auto 0;
+    padding: 0 1.5rem 4rem;
+  }
+  @media (max-width: 700px) {
+    .route-grid { grid-template-columns: 1fr; max-width: 420px; }
+  }
+
+  .route-card {
+    background: var(--warm-white);
+    border: 1.5px solid var(--cream-deeper);
+    border-radius: 14px;
+    padding: 2rem 1.75rem;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    box-shadow: var(--shadow);
+    transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
+    position: relative;
+    overflow: hidden;
+  }
+  .route-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--olive-light);
+    opacity: 0;
+    transition: opacity 0.22s;
+  }
+  .route-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--sage);
+  }
+  .route-card:hover::before { opacity: 1; }
+
+  .rc-icon {
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .rc-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .rc-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--olive);
+    line-height: 1.2;
+  }
+  .rc-desc {
+    font-size: 0.83rem;
+    color: var(--muted);
+    line-height: 1.65;
+    flex: 1;
+  }
+  .rc-arrow {
+    font-size: 0.85rem;
+    color: var(--olive-light);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transition: transform 0.2s;
+  }
+  .route-card:hover .rc-arrow { transform: translateX(4px); }
+
+  /* ── Thin rule below hero ── */
+  .hero-rule {
+    width: 60px; height: 2px;
+    background: var(--parchment);
+    margin: 1.5rem auto 0;
+    border-radius: 2px;
+  }
+</style>
+
+<div class="hero">
+  <div class="hero-eyebrow">Teen Financial Literacy · Calgary Youth Science Fair 2026</div>
+  <h1>Wallets &amp;<br><em>Weaknesses</em></h1>
+  <p class="hero-sub">
+    Understand the psychology behind your spending. A platform to help teenagers make smarter financial decisions.
+  </p>
+  <div class="hero-rule"></div>
+</div>
+
+{# ── 3 centred navigation cards ── #}
+<div class="route-grid">
+
+  <a class="route-card" href="/purchase">
+    <div class="rc-num">01</div>
+    <div class="rc-icon">🔍</div>
+    <div class="rc-title">Purchase Analyzer</div>
+    <div class="rc-desc">
+      Enter any purchase and get an data-driven analysis based on the factors of spending.
+    </div>
+    <div class="rc-arrow">Go to the analyzer →</div>
+  </a>
+
+  <a class="route-card" href="/budgeting">
+    <div class="rc-num">02</div>
+    <div class="rc-icon">📊</div>
+    <div class="rc-title">Budgeting</div>
+    <div class="rc-desc">
+      Build a monthly budget, see your spending breakdown, and receive personalized financial advice.
+    </div>
+    <div class="rc-arrow">Plan my budget →</div>
+  </a>
+
+  <a class="route-card" href="/tips">
+    <div class="rc-num">03</div>
+    <div class="rc-icon">💡</div>
+    <div class="rc-title">Tips &amp; Tricks</div>
+    <div class="rc-desc">
+       Financial literacy resources from trusted sources — made for teens, by teens.
+    </div>
+    <div class="rc-arrow">Read the tips →</div>
+  </a>
+
+</div>
+{% endblock %}

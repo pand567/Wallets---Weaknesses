@@ -1,0 +1,340 @@
+{# ============================================================
+   templates/tips.html  —  Tips & Tricks page
+   Organised by category with filter tabs and card grid
+   ============================================================ #}
+{% extends "base.html" %}
+{% set active = 'tips' %}
+{% block title %}Tips & Tricks — Wallets & Weaknesses{% endblock %}
+
+{% block content %}
+<style>
+  .tips-wrap {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem 4rem;
+  }
+
+  /* ── Category filter tabs ── */
+  .tab-bar {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--cream-deeper);
+  }
+  .tab {
+    padding: 0.4rem 1.1rem;
+    border-radius: 20px;
+    border: 1.5px solid var(--parchment);
+    background: var(--warm-white);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+  .tab:hover { border-color: var(--olive-pale); color: var(--olive); }
+  .tab.active {
+    background: var(--olive);
+    border-color: var(--olive);
+    color: var(--cream);
+  }
+  .tab .badge {
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 0 6px;
+    font-size: 0.65rem;
+  }
+  .tab:not(.active) .badge {
+    background: var(--cream-deeper);
+    color: var(--muted);
+  }
+
+  /* ── Card grid ── */
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.1rem;
+  }
+
+  .tip-card {
+    background: var(--warm-white);
+    border: 1.5px solid var(--cream-deeper);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.5rem;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    position: relative;
+  }
+  .tip-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--sage);
+  }
+
+  /* coloured top accent bar per category */
+  .tip-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 1rem; right: 1rem;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    opacity: 0.7;
+  }
+  .tip-card[data-tag="basics"]::before        { background: var(--olive); }
+  .tip-card[data-tag="savings"]::before       { background: #7a9fbf; }
+  .tip-card[data-tag="habits"]::before        { background: var(--caution); }
+  .tip-card[data-tag="credit"]::before        { background: #7a5aaa; }
+  .tip-card[data-tag="income"]::before        { background: var(--deny); }
+  .tip-card[data-tag="tools"]::before         { background: #5aaa8a; }
+
+  .tc-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .tc-tag {
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 12px;
+  }
+  .tag-basics  { background: #e8ede0; color: var(--olive); }
+  .tag-savings { background: #dde9f2; color: #2a5a80; }
+  .tag-habits  { background: #f5eddb; color: var(--caution); }
+  .tag-credit  { background: #ede0f5; color: #5a3080; }
+  .tag-income  { background: #f2e0de; color: var(--deny); }
+  .tag-tools   { background: #daf2eb; color: #285a45; }
+
+  .tc-source {
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .tc-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--olive);
+    line-height: 1.3;
+  }
+  .tc-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.65;
+    flex: 1;
+  }
+  .tc-link {
+    font-size: 0.72rem;
+    color: var(--olive-light);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.25rem;
+    transition: color 0.18s;
+  }
+  .tip-card:hover .tc-link { color: var(--olive); }
+  .tc-link::after { content: '↗'; font-size: 0.7rem; }
+
+  /* hidden cards */
+  .tip-card.hidden { display: none; }
+
+  /* count line */
+  .results-line {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+</style>
+
+<div class="tips-wrap">
+  <div class="page-header">
+    <h1>Tips &amp; <em>Tricks</em></h1>
+    <p>Curated financial literacy resources — vetted, teen-friendly, and actually useful.</p>
+  </div>
+
+  {# ── Filter tabs ── #}
+  <div class="tab-bar" id="tab-bar">
+    <button class="tab active" onclick="filterTips('all',this)" data-tag="all">
+      All <span class="badge" id="badge-all">16</span>
+    </button>
+    <button class="tab" onclick="filterTips('basics',this)" data-tag="basics">
+      📚 Basics <span class="badge" id="badge-basics"></span>
+    </button>
+    <button class="tab" onclick="filterTips('savings',this)" data-tag="savings">
+      🐖 Saving <span class="badge" id="badge-savings"></span>
+    </button>
+    <button class="tab" onclick="filterTips('habits',this)" data-tag="habits">
+      🔄 Habits <span class="badge" id="badge-habits"></span>
+    </button>
+    <button class="tab" onclick="filterTips('credit',this)" data-tag="credit">
+      💳 Credit <span class="badge" id="badge-credit"></span>
+    </button>
+    <button class="tab" onclick="filterTips('income',this)" data-tag="income">
+      💼 Income <span class="badge" id="badge-income"></span>
+    </button>
+    <button class="tab" onclick="filterTips('tools',this)" data-tag="tools">
+      🛠 Tools <span class="badge" id="badge-tools"></span>
+    </button>
+  </div>
+
+  <div class="results-line" id="results-line"></div>
+
+  {# ── Card grid (rendered by JS) ── #}
+  <div class="tips-grid" id="tips-grid"></div>
+</div>
+
+<script>
+  const TIPS = [
+    /* ── BASICS ── */
+    { tag:'basics', source:'Khan Academy',
+      title:'Personal Finance — Free Full Course',
+      desc:'A structured, beginner-friendly course covering budgeting, saving, taxes, and investing.',
+      url:'https://www.khanacademy.org/college-careers-more/personal-finance' },
+
+    { tag:'basics', source:'Investopedia',
+      title:'Financial Literacy 101 for Teens',
+      desc:'Money basics from earning your first paycheck to understanding bank accounts.',
+      url:'https://www.investopedia.com/financial-literacy-4689289' },
+
+    { tag:'basics', source:'Next Gen Personal Finance',
+      title:'Free Personal Finance Curriculum',
+      desc:'Award-winning high school personal finance curriculum with lessons, simulations, and games.',
+      url:'https://www.ngpf.org/curriculum/' },
+
+    /* ── SAVING ── */
+    { tag:'savings', source:'NerdWallet',
+      title:'How to Save Money as a Teenager',
+      desc:'Practical tactics for saving on a small income — automating savings, cutting common teen expenses.',
+      url:'https://www.nerdwallet.com/article/finance/how-to-save-money-as-a-teenager' },
+
+    { tag:'savings', source:'Consumer Financial Protection Bureau',
+      title:'Saving for Goals: Teen Edition',
+      desc:"The CFPB's guide to setting short and long-term savings goals at any age.",
+      url:'https://www.consumerfinance.gov/consumer-tools/money-as-you-grow/building-blocks-activities/save-invest/' },
+
+    { tag:'savings', source:'Fidelity',
+      title:'Roth IRA for Kids — Start Early',
+      desc:'If you have earned income, you can start a Roth IRA as a teenager. Compound interest explained.',
+      url:'https://www.fidelity.com/learning-center/personal-finance/roth-ira-for-kids' },
+
+    /* ── HABITS ── */
+    { tag:'habits', source:'Ramsey Solutions',
+      title:'7 Money Habits Every Teen Should Start',
+      desc:'Tracking every dollar, the envelope method, avoiding lifestyle inflation, and more.',
+      url:'https://www.ramseysolutions.com/budgeting/money-habits-for-teens' },
+
+    { tag:'habits', source:'The Balance',
+      title:'How to Stop Impulse Spending',
+      desc:'The psychology behind impulse purchases and step-by-step strategies to pause before you buy.',
+      url:'https://www.thebalancemoney.com/how-to-stop-impulse-spending-453590' },
+
+    { tag:'habits', source:'Psychology Today',
+      title:'The Psychology of Teen Spending',
+      desc:'Why teenagers are especially vulnerable to marketing, peer pressure, and emotional purchases.',
+      url:'https://www.psychologytoday.com/us/blog/the-science-behind-behavior/201603/why-are-teenagers-so-impulsive' },
+
+    /* ── CREDIT ── */
+    { tag:'credit', source:'Experian',
+      title:'Building Credit as a Teen',
+      desc:'Secured cards, authorized user status, and what credit scores actually mean before 18.',
+      url:'https://www.experian.com/blogs/ask-experian/credit-education/teens/' },
+
+    { tag:'credit', source:'myFICO',
+      title:'What Is a Credit Score? Teen Guide',
+      desc:'Plain-English explanation of how FICO scores work, what damages them, and how to build them.',
+      url:'https://www.myfico.com/credit-education/credit-scores' },
+
+    /* ── INCOME ── */
+    { tag:'income', source:'Money Crashers',
+      title:'Best Ways for Teens to Make Money',
+      desc:'Freelancing, online gigs, and local side hustles ranked by earning potential.',
+      url:'https://www.moneycrashers.com/how-teens-make-money/' },
+
+    { tag:'income', source:'Teen Vogue',
+      title:'Financial Independence Starts Now',
+      desc:'Earning your own money as a teenager and building the mindset that sets you up for life.',
+      url:'https://www.teenvogue.com/story/how-to-be-financially-independent-as-a-teenager' },
+
+    /* ── TOOLS ── */
+    { tag:'tools', source:'YNAB',
+      title:'You Need A Budget — Teen Guide',
+      desc:'A proactive budgeting method built around giving every dollar a job. Free for students.',
+      url:'https://www.ynab.com/blog/budgeting-for-teens' },
+
+    { tag:'tools', source:'Mint / Intuit',
+      title:'Free Budgeting with Mint',
+      desc:'Connect accounts, automatically categorise spending. One of the most popular free tools.',
+      url:'https://mint.intuit.com' },
+
+    { tag:'tools', source:'Google Sheets',
+      title:'Free Budget Spreadsheet Templates',
+      desc:'Simple, customisable templates — no app sign-ups required. Great for visual learners.',
+      url:'https://docs.google.com/spreadsheets/u/0/?ftv=1&tgif=d' },
+  ];
+
+  const TAG_CLASS = {
+    basics:'tag-basics', savings:'tag-savings', habits:'tag-habits',
+    credit:'tag-credit',  income:'tag-income',   tools:'tag-tools'
+  };
+
+  /* ── render all cards once ── */
+  function buildGrid() {
+    const grid = document.getElementById('tips-grid');
+    grid.innerHTML = TIPS.map((t,i) => `
+      <a class="tip-card" data-tag="${t.tag}" href="${t.url}" target="_blank" rel="noopener">
+        <div class="tc-meta">
+          <span class="tc-tag ${TAG_CLASS[t.tag]}">${t.tag}</span>
+          <span class="tc-source">${t.source}</span>
+        </div>
+        <div class="tc-title">${t.title}</div>
+        <div class="tc-desc">${t.desc}</div>
+        <div class="tc-link">${new URL(t.url).hostname}</div>
+      </a>
+    `).join('');
+  }
+
+  /* ── update badges ── */
+  function updateBadges() {
+    const tags = ['basics','savings','habits','credit','income','tools'];
+    document.getElementById('badge-all').textContent = TIPS.length;
+    tags.forEach(tag => {
+      const n = TIPS.filter(t => t.tag === tag).length;
+      const el = document.getElementById('badge-' + tag);
+      if (el) el.textContent = n;
+    });
+  }
+
+  /* ── filter ── */
+  function filterTips(tag, btn) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const cards = document.querySelectorAll('.tip-card');
+    let visible = 0;
+    cards.forEach(c => {
+      if (tag === 'all' || c.dataset.tag === tag) {
+        c.classList.remove('hidden'); visible++;
+      } else {
+        c.classList.add('hidden');
+      }
+    });
+    document.getElementById('results-line').textContent =
+      tag === 'all' ? '' : `Showing ${visible} resource${visible !== 1 ? 's' : ''} in "${tag}"`;
+  }
+
+  buildGrid();
+  updateBadges();
+</script>
+{% endblock %}

@@ -1,0 +1,339 @@
+{# ============================================================
+   templates/purchase.html  —  Purchase Analysis page
+   Wide centered card layout (similar to Google Colab feel)
+   ============================================================ #}
+{% extends "base.html" %}
+{% set active = 'purchase' %}
+{% block title %}Purchase Analysis — Wallets & Weaknesses{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Outer wrap: keeps content centred and wide ── */
+  .purchase-wrap {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem 4rem;
+  }
+
+  /* ── Two-column layout: form left, results right ── */
+  .purchase-cols {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 1.75rem;
+    align-items: start;
+  }
+  @media (max-width: 850px) {
+    .purchase-cols { grid-template-columns: 1fr; }
+  }
+
+  /* ── Budget strip across the top ── */
+  .budget-strip {
+    background: var(--warm-white);
+    border: 1.5px solid var(--cream-deeper);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.5rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+    box-shadow: var(--shadow);
+  }
+  .budget-strip .field { margin-bottom: 0; flex: 1; }
+  .budget-remaining {
+    background: var(--cream-dark);
+    border: 1px solid var(--parchment);
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--olive);
+    white-space: nowrap;
+    align-self: flex-end;
+  }
+  .budget-remaining span { color: var(--muted); font-size: 0.7rem; display: block; margin-bottom: 1px; }
+
+  /* ── Form card ── */
+  .form-card {
+    background: var(--warm-white);
+    border: 1.5px solid var(--cream-deeper);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    box-shadow: var(--shadow);
+  }
+
+  /* ── Results card ── */
+  .results-card {
+    background: var(--warm-white);
+    border: 1.5px solid var(--cream-deeper);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    box-shadow: var(--shadow);
+    min-height: 420px;
+  }
+
+  /* Big verdict display */
+  .verdict-display {
+    background: var(--cream);
+    border: 1.5px solid var(--cream-deeper);
+    border-radius: 10px;
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 1.5rem;
+  }
+  .verdict-display .vd-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .verdict-display .vd-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .verdict-display.approve .vd-text { color: var(--approve); }
+  .verdict-display.caution .vd-text { color: var(--caution); }
+  .verdict-display.deny    .vd-text { color: var(--deny);    }
+  .verdict-display .vd-remaining {
+    margin-top: 0.75rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .verdict-display .vd-remaining strong { color: var(--olive); }
+
+  /* History list */
+  .history-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.9rem;
+    background: var(--cream);
+    border: 1px solid var(--cream-deeper);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    animation: fadeUp 0.25s ease;
+  }
+  .h-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .h-dot.approve { background: var(--approve); }
+  .h-dot.caution { background: var(--caution); }
+  .h-dot.deny    { background: var(--deny); }
+  .h-price { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--olive); min-width: 3.5rem; }
+  .h-verdict { flex: 1; color: var(--ink); }
+  .h-cat { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 2;
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+</style>
+
+<div class="purchase-wrap">
+  <div class="page-header">
+    <h1>Purchase <em>Analysis</em></h1>
+    <p>Evaluate any purchase — get an honest verdict before you spend.</p>
+  </div>
+
+  {# ── Budget setup bar ── #}
+  <div class="budget-strip">
+    <div class="field">
+      <label>Your Starting Budget ($)</label>
+      <input type="number" id="budget-init" placeholder="e.g. 200" min="0" step="0.01"/>
+    </div>
+    <button class="btn btn-secondary" onclick="resetBudget()">Reset Budget</button>
+    <div class="budget-remaining">
+      <span>Remaining</span>
+      <span id="remaining-val">—</span>
+    </div>
+  </div>
+
+  {# ── Two columns ── #}
+  <div class="purchase-cols">
+
+    {# LEFT — input form #}
+    <div class="form-card">
+      <div class="card-title">Enter Purchase Details</div>
+
+      <div class="field">
+        <label>Price ($)</label>
+        <input type="number" id="price" placeholder="0.00" min="0" step="0.01"/>
+      </div>
+
+      <div class="field">
+        <label>Category</label>
+        <select id="category">
+          <option value="" disabled selected>Select a category…</option>
+          <option value="meal">🍽️ Meal</option>
+          <option value="snack">🍿 Snack</option>
+          <option value="beverage">☕ Beverage</option>
+          <option value="transportation">🚌 Transportation</option>
+          <option value="school">📚 School Supplies</option>
+          <option value="clothes">👕 Clothes</option>
+          <option value="combination">🎁 Combination / Gift</option>
+          <option value="charity">❤️ Charity</option>
+          <option value="other">📦 Other</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Emotional State &nbsp;<span class="range-val" id="emotion-val">5</span></label>
+        <div class="range-wrap">
+          <span class="range-hint">😄 Thrilled</span>
+          <input type="range" id="emotion" min="1" max="10" value="5"
+            oninput="document.getElementById('emotion-val').textContent=this.value"/>
+          <span class="range-hint">😬 Regretful</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Surroundings Pressure &nbsp;<span class="range-val" id="surr-val">5</span></label>
+        <div class="range-wrap">
+          <span class="range-hint">😰 Stressful</span>
+          <input type="range" id="surroundings" min="1" max="10" value="5"
+            oninput="document.getElementById('surr-val').textContent=this.value"/>
+          <span class="range-hint">😊 Calm</span>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="evaluatePurchase()" style="margin-top:0.25rem">
+        Evaluate Purchase →
+      </button>
+    </div>
+
+    {# RIGHT — results + history #}
+    <div class="results-card">
+      <div class="card-title">Result</div>
+
+      <div class="verdict-display" id="verdict-display">
+        <div class="vd-label">Verdict</div>
+        <div class="vd-text" id="verdict-text">Fill in the form on the left and hit Evaluate.</div>
+      </div>
+
+      <div class="card-title">History <span style="color:var(--muted);font-weight:400;font-size:0.8rem" id="history-count"></span></div>
+      <div id="history-list" class="history-list">
+        <div class="empty-state">
+          <div class="icon">📋</div>
+          Your evaluations will appear here
+        </div>
+      </div>
+    </div>
+
+  </div>{# end .purchase-cols #}
+</div>
+
+<script>
+  let localHistory = [];
+
+  /* ── Reset budget ── */
+  async function resetBudget() {
+    const val = parseFloat(document.getElementById('budget-init').value);
+    if (isNaN(val) || val <= 0) { alert('Please enter a valid starting budget.'); return; }
+    await fetch('/api/reset_budget', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ budget: val })
+    });
+    localHistory = [];
+    updateRemaining(val);
+    renderHistory();
+    resetVerdictDisplay();
+  }
+
+  /* ── Evaluate purchase ── */
+  async function evaluatePurchase() {
+    const price       = parseFloat(document.getElementById('price').value);
+    const emotion     = parseInt(document.getElementById('emotion').value);
+    const surroundings = parseInt(document.getElementById('surroundings').value);
+    const category    = document.getElementById('category').value;
+    const budgetInit  = parseFloat(document.getElementById('budget-init').value);
+
+    if (isNaN(price) || price <= 0) { alert('Please enter a valid price.'); return; }
+    if (!category) { alert('Please select a category.'); return; }
+
+    const body = { price, emotion, surroundings, category };
+    if (!isNaN(budgetInit) && budgetInit > 0) body.budget_init = budgetInit;
+
+    const r = await fetch('/api/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+
+    /* update verdict display */
+    const box = document.getElementById('verdict-display');
+    box.className = 'verdict-display ' + d.status;
+    document.getElementById('verdict-text').textContent = d.result;
+
+    /* add remaining line */
+    const rem = d.remaining_budget;
+    let remLine = box.querySelector('.vd-remaining');
+    if (!remLine) {
+      remLine = document.createElement('div');
+      remLine.className = 'vd-remaining';
+      box.appendChild(remLine);
+    }
+    remLine.innerHTML = 'Remaining budget: <strong>$' + rem.toFixed(2) + '</strong>';
+
+    updateRemaining(rem);
+
+    /* history */
+    localHistory.unshift({ price, category, status: d.status, result: d.result });
+    renderHistory();
+  }
+
+  function updateRemaining(val) {
+    document.getElementById('remaining-val').textContent = '$' + parseFloat(val).toFixed(2);
+    document.getElementById('nav-budget-val').textContent = '$' + parseFloat(val).toFixed(2);
+  }
+
+  function resetVerdictDisplay() {
+    const box = document.getElementById('verdict-display');
+    box.className = 'verdict-display';
+    document.getElementById('verdict-text').textContent = 'Budget reset. Ready to evaluate!';
+    const remLine = box.querySelector('.vd-remaining');
+    if (remLine) remLine.remove();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    document.getElementById('history-count').textContent =
+      localHistory.length ? '(' + localHistory.length + ')' : '';
+
+    if (!localHistory.length) {
+      list.innerHTML = '<div class="empty-state"><div class="icon">📋</div>Your evaluations will appear here</div>';
+      return;
+    }
+    list.innerHTML = localHistory.slice(0, 12).map(h => `
+      <div class="history-item">
+        <div class="h-dot ${h.status}"></div>
+        <div class="h-price">$${parseFloat(h.price).toFixed(2)}</div>
+        <div class="h-verdict">${h.result}</div>
+        <div class="h-cat">${h.category}</div>
+      </div>
+    `).join('');
+  }
+
+  /* ── On load: restore session budget ── */
+  (async () => {
+    const r = await fetch('/api/session_info');
+    const d = await r.json();
+    if (d.budget !== null) {
+      updateRemaining(d.budget);
+    }
+    if (d.history && d.history.length) {
+      localHistory = d.history
+        .filter(h => h.type === 'purchase')
+        .reverse()
+        .map(h => ({ price: h.price, category: h.category, status: h.status, result: h.result }));
+      renderHistory();
+    }
+  })();
+</script>
+{% endblock %}
